@@ -137,6 +137,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 @media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:580px){.grid{grid-template-columns:1fr}}
+.pie .wrap{padding-top:0}
+.pie-card .card-actions .btn{flex:1}
 .card{background:var(--surface);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
 .photo{aspect-ratio:1/1;max-width:100%;position:relative;overflow:hidden;background:var(--bg)}
 .photo img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease}
@@ -307,8 +309,8 @@ button.social{font:inherit;font-weight:800;cursor:pointer}
 
 <div class="promo gutter" id="promo">
   <div class="wrap">
-    <p><span class="pt"><span class="holly" aria-hidden="true">🎄</span>Holiday cookie boxes are here</span> &nbsp;Gift boxes, office trays and cookie exchanges. <strong>New flavor: Butterscotch Pecan.</strong><small>Order Monday to Thursday. Pickup or delivery Saturday in Henderson.</small></p>
-    <a class="promo-btn" href="#custom">Plan a holiday order</a>
+    <p><span class="pt"><span class="holly" aria-hidden="true">🎄</span>First web order? Free cookie.</span> &nbsp;Order on the site for the first time and we'll tuck a free cookie in your bag. <strong>New: Jes' Pie, $5 a slice or $28 whole.</strong><small>Order Monday to Thursday. Pickup or delivery Saturday in Henderson.</small></p>
+    <a class="promo-btn" href="#build">Order now</a>
   </div>
 </div>
 
@@ -331,7 +333,7 @@ button.social{font:inherit;font-weight:800;cursor:pointer}
         <p class="lead">Six flavors. Build a box of 3, 6, or 12 and mix them however you like. Pick up in Henderson or get it delivered Saturday.</p>
         <div class="hero-ctas">
           <a class="btn btn-main" href="#build">Build your box</a>
-          <a class="btn btn-ghost" href="#menu">New: Butterscotch Pecan</a>
+          <a class="btn btn-ghost" href="#pie">New: Jes' Pie</a>
           <a class="btn btn-ghost" href="#custom">Party &amp; custom orders</a>
         </div>
       </div>
@@ -378,6 +380,16 @@ button.social{font:inherit;font-weight:800;cursor:pointer}
         <p>Grab one as a single, or tap Add to box to drop it into your box.</p>
       </div>
       <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <section class="menu pie gutter" id="pie">
+    <div class="wrap">
+      <div class="menu-head">
+        <h2>Jes' Pie</h2>
+        <p>Grandma had her own way of saying food. This is her spin on chess pie. Grab a slice or take home the whole thing.</p>
+      </div>
+      <div class="grid" id="pie-grid"></div>
     </div>
   </section>
 
@@ -481,6 +493,7 @@ button.social{font:inherit;font-weight:800;cursor:pointer}
   <div class="d-head"><h2>Your order</h2><button class="x" id="close-cart" aria-label="Close">×</button></div>
   <div class="d-body">
     <div id="lines"></div>
+    <p class="note" style="margin:8px 0;font-weight:700;color:var(--magenta)">🍪 First time ordering on the site? We'll tuck a free cookie in your bag.</p>
     <div id="window-alert" class="alert" hidden></div>
     <fieldset id="details">
       <legend>How are you getting them?</legend>
@@ -512,7 +525,7 @@ button.social{font:inherit;font-weight:800;cursor:pointer}
     <a class="btn btn-main" id="paylink" hidden target="_blank" rel="noopener">Pay with Square</a>
   </div>
   <div class="d-foot">
-    <div class="tot small"><span>Cookies</span><span class="mono" id="t-sub">$0</span></div>
+    <div class="tot small"><span>Subtotal</span><span class="mono" id="t-sub">$0</span></div>
     <div class="tot small" id="t-del-row" hidden><span>Delivery</span><span class="mono" id="t-del">$0</span></div>
     <div class="tot"><span>Total</span><span class="mono" id="t-total">$0</span></div>
     <button class="btn btn-main" id="checkout" type="button">Checkout with Square</button>
@@ -620,6 +633,15 @@ const BOXES = [
 ];
 const SINGLE_PRICE = 5;
 const flavor = id => MENU.find(m=>m.id===id);
+/* Jes' Pie: sold as a slice or a whole 9 inch pie, not part of cookie boxes. Square variation IDs below. */
+const PIE = {name:"Jes' Pie", tag:"New", img:"jes-pie.jpg", c:["#C98A3E","#F3DDB0"],
+  desc:"A gooey brown butter pie made with local cane syrup on a cornmeal oat cookie crust.",
+  contains:"wheat, milk, eggs. Oats may contain wheat. Keep refrigerated."};
+const PIES = [
+  {id:"jes-pie-slice", name:"Jes' Pie, slice", short:"Slice", meta:"1 slice", price:5, vars:["3AFW3BS3ES5X3QCA5PNENPDI"]},
+  {id:"jes-pie-whole", name:"Jes' Pie, whole 9 in", short:"Whole pie", meta:"Whole 9 inch pie (8 slices)", price:28, vars:["ZCXKPVQG3EKXQW74NSWX6BMV"]}
+];
+const item = id => flavor(id) || PIES.find(p=>p.id===id);
 const thumb = (m,cls) => `<span class="${cls}" style="--c0:${m.c[0]};--c1:${m.c[1]}"><img src="${CONFIG.imageBase+m.img}" alt="" onerror="this.remove()"></span>`;
 
 /* builder state */
@@ -706,7 +728,27 @@ function renderMenu(){
         </div>
       </div>
     </article>`).join("");
+  $("#pie-grid").innerHTML = `
+    <article class="card pie-card">
+      <div class="photo">
+        <div class="ph" aria-hidden="true"><div class="cookie" style="--c0:${PIE.c[0]};--c1:${PIE.c[1]}"></div></div>
+        <img src="${CONFIG.imageBase+PIE.img}" alt="Jes' Pie" loading="lazy" onerror="this.remove()">
+        <span class="tag">${esc(PIE.tag)}</span>
+      </div>
+      <div class="body">
+        <h3>${esc(PIE.name)}</h3>
+        <p class="desc">${esc(PIE.desc)}</p>
+        <p class="contains"><b>Contains:</b> ${esc(PIE.contains)}</p>
+        <div class="card-actions">${PIES.map(p=>`<button type="button" class="btn ${p.price>5?"btn-main":"btn-ghost"} add-pie" data-pie="${p.id}">${esc(p.short)} ${money(p.price)}</button>`).join("")}</div>
+      </div>
+    </article>`;
 }
+$("#pie-grid").addEventListener("click",e=>{
+  const b=e.target.closest(".add-pie"); if(!b) return;
+  const p=item(b.dataset.pie), ex=cart.find(l=>l.type==="single"&&l.id===p.id);
+  if(ex) ex.qty=Math.min(24,ex.qty+1); else cart.push({type:"single",id:p.id,qty:1});
+  save(); renderCart(); toast(`${p.name} added`);
+});
 $("#grid").addEventListener("click",e=>{
   const card=e.target.closest(".card"); if(!card) return;
   const id=card.dataset.id, m=flavor(id);
@@ -733,12 +775,12 @@ function toast(msg, href){
 let cart = [];
 try{
   cart = JSON.parse(localStorage.getItem("st-cart2")||"[]").filter(l=>
-    (l.type==="single"&&flavor(l.id)&&l.qty>0) ||
+    (l.type==="single"&&item(l.id)&&l.qty>0) ||
     (l.type==="box"&&BOXES[l.size]&&Object.keys(l.flavors||{}).every(flavor)&&Object.values(l.flavors).reduce((a,n)=>a+n,0)===BOXES[l.size].count));
 }catch(e){cart=[];}
 let mode = "pickup";
 function save(){try{localStorage.setItem("st-cart2",JSON.stringify(cart));}catch(e){}}
-const linePrice = l => l.type==="box" ? BOXES[l.size].price*l.qty : SINGLE_PRICE*l.qty;
+const linePrice = l => l.type==="box" ? BOXES[l.size].price*l.qty : (item(l.id).price||SINGLE_PRICE)*l.qty;
 const boxMix = l => Object.entries(l.flavors).map(([id,n])=>`${n} ${flavor(id).name}`).join(", ");
 function totals(){
   const sub=cart.reduce((a,l)=>a+linePrice(l),0);
@@ -750,7 +792,7 @@ function orderText(){
   return ["Snackable Treats order","Drop: "+fmtDate(W.drop)+" ("+(mode==="delivery"?"Delivery":"Pickup")+")",
     ...cart.map(l=> l.type==="box"
       ? `${l.qty} x ${BOXES[l.size].label} box (${boxMix(l)}) = ${money(linePrice(l))}`
-      : `${l.qty} x ${flavor(l.id).name}, single = ${money(linePrice(l))}`),
+      : `${l.qty} x ${item(l.id).name}${item(l.id).price?"":", single"} = ${money(linePrice(l))}`),
     T.del?"Delivery: "+money(T.del):"","Total: "+money(T.total),
     "Name: "+$("#c-name").value,"Phone: "+$("#c-phone").value,
     mode==="delivery"?"Address: "+[$("#c-address").value,$("#c-city").value,"TX "+$("#c-zip").value].join(", "):"", $("#c-notes").value?"Notes: "+$("#c-notes").value:""].filter(Boolean).join("\n");
@@ -759,8 +801,8 @@ function renderCart(){
   const n=cart.reduce((a,l)=>a+(l.type==="box"?BOXES[l.size].count:1)*l.qty,0);
   $("#cart-count").textContent=n;
   $("#lines").innerHTML = cart.length ? cart.map((l,i)=>{
-    const name = l.type==="box" ? `${BOXES[l.size].label} box` : flavor(l.id).name;
-    const meta = l.type==="box" ? boxMix(l) : "Single cookie";
+    const name = l.type==="box" ? `${BOXES[l.size].label} box` : item(l.id).name;
+    const meta = l.type==="box" ? boxMix(l) : (item(l.id).meta||"Single cookie");
     return `<div class="line"><span class="nm">${esc(name)}</span><span class="amt">${money(linePrice(l))}</span>
       <span class="meta">${esc(meta)}</span>
       <div class="lctl"><div class="stepper sm"><button type="button" data-ldec="${i}" aria-label="One less">−</button><output class="mono">${l.qty}</output><button type="button" data-linc="${i}" aria-label="One more">+</button></div></div></div>`;
